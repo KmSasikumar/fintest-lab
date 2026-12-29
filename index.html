@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinTest Lab — EMI, SIP &amp; Expense Tracker</title>
+<meta name="description" content="A small finance app built to be tested: EMI and SIP calculators with paise-exact rounding, strict validation, and an expense tracker.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">₹</span> FinTest Lab</div>
+    <nav aria-label="Sections">
+      <a href="#emi">EMI</a><a href="#sip">SIP</a><a href="#expenses">Expenses</a><a href="#testing">How I test it</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Finance numbers you can trust, down to the paise.</h1>
+    <p>I built this the way I test financial products: every input validated, every
+       total rounded the same way a bank statement rounds it, and the tricky cases —
+       zero interest, leap-year dates, 0.1&nbsp;+&nbsp;0.2 — covered by automated tests.</p>
+    <div class="hero-stats">
+      <div><strong>31</strong><span>automated tests passing</span></div>
+      <div><strong>₹0.01</strong><span>rounding checked to the paise</span></div>
+      <div><strong>0</strong><span>NaN / blank-result states</span></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <!-- EMI -->
+    <section class="card" id="emi" aria-labelledby="emi-h">
+      <h2 id="emi-h">EMI calculator</h2>
+      <p class="sub">Reducing-balance loan. The schedule closes at exactly ₹0.00.</p>
+      <form id="emi-form" novalidate>
+        <label>Loan amount (₹)
+          <input id="emi-principal" type="number" inputmode="decimal" min="0" step="any" value="500000" required>
+        </label>
+        <label>Interest rate (% per year)
+          <input id="emi-rate" type="number" inputmode="decimal" min="0" max="100" step="any" value="9.5" required>
+        </label>
+        <label>Tenure (months)
+          <input id="emi-months" type="number" inputmode="numeric" min="1" max="600" step="1" value="60" required>
+        </label>
+        <p class="error" id="emi-error" role="alert" hidden></p>
+        <button type="submit">Calculate EMI</button>
+      </form>
+      <div class="result" id="emi-result" aria-live="polite"></div>
+      <details id="emi-schedule-wrap" hidden>
+        <summary>Month-by-month schedule</summary>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Month</th><th>Payment</th><th>Interest</th><th>Principal</th><th>Balance</th></tr></thead>
+            <tbody id="emi-schedule"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <!-- SIP -->
+    <section class="card" id="sip" aria-labelledby="sip-h">
+      <h2 id="sip-h">SIP calculator</h2>
+      <p class="sub">Monthly investment, instalment at the start of each month.</p>
+      <form id="sip-form" novalidate>
+        <label>Monthly amount (₹)
+          <input id="sip-monthly" type="number" inputmode="decimal" min="0" step="any" value="5000" required>
+        </label>
+        <label>Expected return (% per year)
+          <input id="sip-return" type="number" inputmode="decimal" min="-50" max="100" step="any" value="12" required>
+        </label>
+        <label>Duration (years)
+          <input id="sip-years" type="number" inputmode="numeric" min="1" max="50" step="1" value="10" required>
+        </label>
+        <p class="error" id="sip-error" role="alert" hidden></p>
+        <button type="submit">Calculate SIP</button>
+      </form>
+      <div class="result" id="sip-result" aria-live="polite"></div>
+      <p class="note">Returns are an assumption for planning, not a promise — I label them
+         that way because a finance UI should never present a projection as a guarantee.</p>
+    </section>
+  </div>
+
+  <!-- Expenses -->
+  <section class="card" id="expenses" aria-labelledby="exp-h">
+    <h2 id="exp-h">Expense tracker</h2>
+    <p class="sub">Try to break it: negative amounts, 3 decimal places, a future date,
+       29 Feb 2026. Every field is validated and all errors show at once.</p>
+    <form id="exp-form" novalidate>
+      <div class="exp-grid">
+        <label>Title
+          <input id="exp-title" type="text" maxlength="60" placeholder="e.g. Metro card" autocomplete="off">
+          <span class="field-error" id="err-title"></span>
+        </label>
+        <label>Amount (₹)
+          <input id="exp-amount" type="number" inputmode="decimal" step="any" placeholder="250.50">
+          <span class="field-error" id="err-amount"></span>
+        </label>
+        <label>Category
+          <select id="exp-category">
+            <option value="">Select…</option>
+            <option>Food</option><option>Travel</option><option>Bills</option>
+            <option>Shopping</option><option>Health</option><option>Other</option>
+          </select>
+          <span class="field-error" id="err-category"></span>
+        </label>
+        <label>Date
+          <input id="exp-date" type="date">
+          <span class="field-error" id="err-date"></span>
+        </label>
+      </div>
+      <div class="row">
+        <button type="submit">Add expense</button>
+        <button type="button" class="ghost" id="exp-sample">Load sample data</button>
+        <button type="button" class="ghost" id="exp-clear">Clear all</button>
+      </div>
+    </form>
+
+    <div class="summary" id="exp-summary" aria-live="polite"></div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Date</th><th>Title</th><th>Category</th><th class="num">Amount</th><th><span class="sr">Action</span></th></tr></thead>
+        <tbody id="exp-list"></tbody>
+      </table>
+    </div>
+    <p class="empty" id="exp-empty">No expenses yet. Add one above, or load the sample data.</p>
+  </section>
+
+  <!-- Testing -->
+  <section class="card" id="testing" aria-labelledby="test-h">
+    <h2 id="test-h">How I test a product like this</h2>
+    <div class="test-grid">
+      <div><h3>Money math</h3><p>Zero and negative inputs, half-paise rounding (₹1.005 → ₹1.01),
+        totals summed in integer paise so 0.1 + 0.2 is exactly 0.3, and a loan schedule that
+        must close at ₹0.00 — never ₹0.03 left over.</p></div>
+      <div><h3>Dates</h3><p>29 Feb exists in 2024, not 2026. A due date anchored on 31 Jan lands on
+        28/29 Feb, it does not spill into March. Future-dated expenses are rejected.</p></div>
+      <div><h3>Validation</h3><p>Blank fields, text in number fields, amounts with 3 decimals,
+        over-limit values — each gets a clear message, all at once, and nothing is saved.</p></div>
+      <div><h3>Automated suite</h3><p>The same logic the page runs is covered by 31 tests
+        (<code>node --test</code>). If a formula changes, a test fails before a user sees a wrong number.</p></div>
+    </div>
+    <p class="note">Full strategy, 32 sample test cases and sample bug reports are in
+       <strong>TEST-PLAN.md</strong> in this repository.</p>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <p>FinTest Lab — built by Sasi Kumar Yadav. Static site, no server, your expenses stay in your browser.</p>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
